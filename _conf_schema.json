@@ -3,7 +3,8 @@
         "description": "检测复读的群聊白名单",
         "type": "list",
         "hint": "仅在这些群里启用复读功能，留空表示全部群聊启用",
-        "default": []
+        "default": [],
+        "_special": "umo"
     },
     "blocked_words": {
         "description": "文本屏蔽词",
@@ -17,13 +18,14 @@
         "hint": "是否要求消息要来自不同人才进行复读检测，此机制可以防止单个人恶意引导复读，如广告哥",
         "default": true
     },
-    "skip_pipeline":{
+    "skip_pipeline": {
         "description": "跳过消息处理",
         "type": "bool",
         "hint": "开启后, 发送复读消息时将直接跳过Astrbot的消息处理管道, 消息不会被附加多余的组件，也不会进入上下文",
         "default": false
     },
     "thresholds": {
+        "collapsed": true,
         "description": "复读检测阈值",
         "type": "object",
         "hint": "阈值太低容易导致刷屏，太高则难以触发复读。注意：考虑到其他类型消息出现得很少，这里仅可配置文本、图片、表情，其他类型一律不复读",
@@ -75,6 +77,7 @@
         "default": 0.8
     },
     "follow": {
+        "collapsed": true,
         "description": "响应1：跟随复读",
         "type": "object",
         "items": {
@@ -92,6 +95,7 @@
         }
     },
     "interrupt": {
+        "collapsed": true,
         "description": "响应2：打断复读",
         "type": "object",
         "items": {
@@ -115,6 +119,7 @@
         }
     },
     "ban": {
+        "collapsed": true,
         "description": "响应3：禁言复读者",
         "type": "object",
         "items": {

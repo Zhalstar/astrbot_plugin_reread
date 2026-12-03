@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.4
+
+- 为启用自定义复读的会话接入 AstrBot 会话选择器，并默认折叠各组高级配置。
+
 ## v2.1.3
 
 - 仓库迁移到 https://github.com/Zhalstar 账号下
