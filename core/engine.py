@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import os
 import random
@@ -37,26 +38,32 @@ class RereadEngine:
             )
 
     @staticmethod
-    def make_fingerprint(seg: BaseMessageComponent) -> str:
+    def _make_image_fingerprint(seg: Image) -> str:
+        # AstrBot 4.30 预处理会把图片落到每条消息独立的临时路径；
+        # 路径不能代表图片内容，优先对本地图片内容取 MD5。
+        for ref in (seg.path, seg.file, seg.url):
+            if not ref or not os.path.isfile(ref):
+                continue
+            try:
+                digest = hashlib.md5()
+                with open(ref, "rb") as f:
+                    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                return f"image:md5:{digest.hexdigest()}"
+            except ValueError:
+                break
+            except OSError:
+                continue
+
+        key = seg.file or seg.url or seg.path
+        return f"image:{key}"
+
+    async def make_fingerprint(self, seg: BaseMessageComponent) -> str:
         if isinstance(seg, Plain):
             return f"text:{seg.text}"
 
         if isinstance(seg, Image):
-            # AstrBot 4.30 预处理会把图片落到每条消息独立的临时路径；
-            # 路径不能代表图片内容，优先对本地图片内容取 MD5。
-            for ref in (seg.path, seg.file, seg.url):
-                if ref and os.path.isfile(ref):
-                    try:
-                        digest = hashlib.md5()
-                        with open(ref, "rb") as f:
-                            for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                                digest.update(chunk)
-                        return f"image:md5:{digest.hexdigest()}"
-                    except OSError:
-                        break
-
-            key = seg.file or seg.url or seg.path
-            return f"image:{key}"
+            return await asyncio.to_thread(self._make_image_fingerprint, seg)
 
         if isinstance(seg, Face):
             return f"face:{seg.id}"
@@ -69,10 +76,14 @@ class RereadEngine:
         seg_type: str,
         send_id: str,
         seg: BaseMessageComponent,
+        fingerprint: str,
+        message_id: str | None = None,
     ) -> ActionPlan | None:
-        state.clear_if_same_sender(seg_type, send_id, self.cfg.need_different)
+        if state.is_duplicate_message(message_id):
+            return None
+        state.mark_message_seen(message_id)
 
-        fingerprint = self.make_fingerprint(seg)
+        state.clear_if_same_sender(seg_type, send_id, self.cfg.need_different)
         state.push_message(seg_type, send_id, fingerprint)
 
         reread_threshold = self.cfg.get_threshold(seg_type)

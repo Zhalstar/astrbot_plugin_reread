@@ -31,6 +31,18 @@ class GroupState:
         # Fingerprint handled by the latest successful action.
         self.last_handled_fingerprint: str | None = None
 
+        # 近期已处理过的平台消息 ID，用于丢弃平台重投的重复事件
+        self._seen_message_ids: deque[str] = deque(maxlen=256)
+
+    # ───────── 事件去重 ─────────
+
+    def is_duplicate_message(self, message_id: str | None) -> bool:
+        return bool(message_id) and message_id in self._seen_message_ids
+
+    def mark_message_seen(self, message_id: str | None) -> None:
+        if message_id:
+            self._seen_message_ids.append(message_id)
+
     # ───────── 窗口维护 ─────────
 
     def clear_if_same_sender(
