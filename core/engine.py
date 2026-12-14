@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import os
 import random
 from dataclasses import dataclass
 
@@ -40,6 +42,19 @@ class RereadEngine:
             return f"text:{seg.text}"
 
         if isinstance(seg, Image):
+            # AstrBot 4.30 预处理会把图片落到每条消息独立的临时路径；
+            # 路径不能代表图片内容，优先对本地图片内容取 MD5。
+            for ref in (seg.path, seg.file, seg.url):
+                if ref and os.path.isfile(ref):
+                    try:
+                        digest = hashlib.md5()
+                        with open(ref, "rb") as f:
+                            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                                digest.update(chunk)
+                        return f"image:md5:{digest.hexdigest()}"
+                    except OSError:
+                        break
+
             key = seg.file or seg.url or seg.path
             return f"image:{key}"
 
