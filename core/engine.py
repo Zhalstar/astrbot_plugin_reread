@@ -54,11 +54,12 @@ class RereadEngine:
         seg_type: str,
         send_id: str,
         seg: BaseMessageComponent,
+        *,
+        fingerprint: str | None = None,
     ) -> ActionPlan | None:
         state.clear_if_same_sender(seg_type, send_id, self.cfg.need_different)
 
-        fingerprint = self.make_fingerprint(seg)
-        state.push_message(seg_type, send_id, fingerprint)
+        state.push_message(seg_type, send_id, fingerprint or self.make_fingerprint(seg))
 
         reread_threshold = self.cfg.get_threshold(seg_type)
         reread_fingerprint = state.get_uniform_tail_fingerprint(

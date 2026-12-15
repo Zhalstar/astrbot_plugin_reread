@@ -1,7 +1,7 @@
 from astrbot.api.event import filter
 from astrbot.api.star import Context, Star
 from astrbot.core import AstrBotConfig
-from astrbot.core.message.components import Plain
+from astrbot.core.message.components import Image, Plain
 from astrbot.core.platform import AstrMessageEvent
 from astrbot.core.star.filter.event_message_type import EventMessageType
 
@@ -9,6 +9,19 @@ from .core.ban import RereadBanHandler
 from .core.config import PluginConfig
 from .core.engine import RereadEngine
 from .core.state import StateManager
+
+_IMAGE_FINGERPRINT = "reread_image_fingerprint"
+
+
+class _CaptureImageURL(filter.CustomFilter):
+    def filter(self, event: AstrMessageEvent, cfg: AstrBotConfig) -> bool:
+        """Capture the image URL before preprocessing replaces it"""
+        chain = event.get_messages()
+        if len(chain) == 1 and isinstance(image := chain[0], Image):
+            url = image.url or image.file
+            if url and url.startswith(("http://", "https://")):
+                event.set_extra(_IMAGE_FINGERPRINT, f"image:{url}")
+        return True
 
 
 class RereadPlugin(Star):
@@ -19,6 +32,7 @@ class RereadPlugin(Star):
         self.engine = RereadEngine(self.cfg)
         self.ban_handler = RereadBanHandler(self.cfg)
 
+    @filter.custom_filter(_CaptureImageURL)
     @filter.event_message_type(EventMessageType.GROUP_MESSAGE)
     async def reread_handle(self, event: AstrMessageEvent):
         if event.is_at_or_wake_command:
@@ -46,9 +60,14 @@ class RereadPlugin(Star):
             return
 
         state = self.state_mgr.get_state(group_id)
+        fingerprint = (
+            event.get_extra(_IMAGE_FINGERPRINT) if isinstance(seg, Image) else None
+        )
 
         async with state.lock:
-            plan = self.engine.evaluate(state, seg_type, send_id, seg)
+            plan = self.engine.evaluate(
+                state, seg_type, send_id, seg, fingerprint=fingerprint
+            )
 
         if not plan:
             return
