@@ -45,13 +45,13 @@ class RereadPlugin(Star):
         if self.cfg.group_whitelist and not self.cfg.is_white_group(group_id):
             return
 
-        fingerprint = await self.engine.make_fingerprint(seg)
+        fingerprint = self.engine.make_fingerprint(seg)
         message_id = event.message_obj.message_id
 
         state = self.state_mgr.get_state(group_id)
 
         async with state.lock:
-            plan = self.engine.evaluate(
+            plan = await self.engine.evaluate(
                 state, seg_type, send_id, seg, fingerprint, message_id
             )
 

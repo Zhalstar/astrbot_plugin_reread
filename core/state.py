@@ -10,6 +10,8 @@ class MsgRecord(TypedDict):
 
     send_id: str
     fp: str
+    ref: str | None
+    digest: str | None
 
 
 class GroupState:
@@ -67,6 +69,7 @@ class GroupState:
         seg_type: str,
         send_id: str,
         fp: str,
+        ref: str | None = None,
     ) -> None:
         """
         将单段消息指纹压入对应类型的窗口
@@ -75,6 +78,8 @@ class GroupState:
             {
                 "send_id": send_id,
                 "fp": fp,
+                "ref": ref,
+                "digest": None,
             }
         )
 
